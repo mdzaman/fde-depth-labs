@@ -1,0 +1,6 @@
+apiVersion: v2
+name: fde-api
+description: AI employee API (fde-day-labs) for on-prem Kubernetes or a local Tier IV data centre
+type: application
+version: 0.1.0
+appVersion: "1.0.0"

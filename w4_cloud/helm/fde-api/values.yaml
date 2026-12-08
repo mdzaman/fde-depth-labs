@@ -1,0 +1,15 @@
+image:
+  repository: registry.internal/fde/api
+  digest: "sha256:REPLACE_WITH_VERIFIED_DIGEST"   # deploy by digest only
+replicas: 2
+resources:
+  requests: { cpu: 250m, memory: 512Mi }
+  limits: { cpu: "1", memory: 1Gi }
+env:
+  GW_URL: http://gateway.ai-platform.svc:4000/v1
+  EMBED_URL: http://gateway.ai-platform.svc:4000/v1
+  EMBED_MODEL: embed
+secretRef: fde-api-secrets        # API_KEY, GW_KEY, DATABASE_URL from your vault, never in values
+networkPolicy:
+  allowFromNamespaces: [ingress, ai-platform]
+  allowEgressTo: [ai-platform, data]   # no internet egress for agents handling restricted data

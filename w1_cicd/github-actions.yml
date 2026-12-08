@@ -1,0 +1,28 @@
+name: release-gate
+on: { pull_request: {}, push: { branches: [main] } }
+permissions: { contents: read, id-token: write, packages: write }
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    env: { FDE_FAKE_LLM: "0", GW_URL: "${{ secrets.EVAL_GW_URL }}", GW_KEY: "${{ secrets.EVAL_GW_KEY }}", EVAL_THRESHOLD: "0.85" }
+    steps:
+      - uses: actions/checkout@v4                  # replace tags with commit SHAs
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install --require-hashes -r requirements.lock
+      - run: pytest -q tests
+      - name: Eval gate against the staging model
+        run: pytest -q m6_quality/test_evals.py
+      - name: Images pinned by digest (enforced)
+        run: python -m checkpoints.pin_check docker-compose.yml --env .env.ci
+  release:
+    needs: gate
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f m7_deploy/Dockerfile -t ghcr.io/${{ github.repository }}/api:${{ github.sha }} .
+      - uses: anchore/sbom-action@v0
+        with: { image: "ghcr.io/${{ github.repository }}/api:${{ github.sha }}", format: spdx-json, output-file: sbom.spdx.json }
+      - uses: sigstore/cosign-installer@v3
+      - run: echo "push the image, then: cosign sign --yes ghcr.io/${{ github.repository }}/api@<digest>"

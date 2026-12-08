@@ -1,0 +1,19 @@
+stages: [test, gate, release]
+variables: { FDE_FAKE_LLM: "1", PIP_DISABLE_PIP_VERSION_CHECK: "1" }
+default: { image: "python:3.12-slim" }      # pin by digest in your registry mirror
+unit:
+  stage: test
+  script: [apt-get update && apt-get install -y pandoc, pip install --require-hashes -r requirements.lock, pytest -q tests]
+evals:
+  stage: gate
+  variables: { FDE_FAKE_LLM: "0", EVAL_THRESHOLD: "0.85" }   # GW_URL / GW_KEY as masked CI variables
+  script: [pip install --require-hashes -r requirements.lock, pytest -q m6_quality/test_evals.py]
+pins:
+  stage: gate
+  script: [python -m checkpoints.pin_check docker-compose.yml --env .env.ci]
+sbom:
+  stage: release
+  image: { name: "anchore/syft:latest", entrypoint: [""] }   # pin this too
+  script: [syft dir:. -o spdx-json > sbom.spdx.json]
+  artifacts: { paths: [sbom.spdx.json] }
+  rules: [{ if: '$CI_COMMIT_BRANCH == "main"' }]

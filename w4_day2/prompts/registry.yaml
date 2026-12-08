@@ -1,0 +1,6 @@
+# Prompts and skills are versioned releases. Changing `active` re-runs the eval gate in CI.
+credit-memo:
+  active: v2
+  versions:
+    v1: { file: credit-memo/v1.md, released: 2026-11-20, eval_pass_rate: 0.86 }
+    v2: { file: credit-memo/v2.md, released: 2026-12-04, eval_pass_rate: 0.91, change: "added Bangla summary and masking rule" }

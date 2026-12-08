@@ -1,0 +1,25 @@
+# Prometheus alert rules for AI employees. Metric names are examples; map them to your exporter.
+groups:
+  - name: ai-employees
+    rules:
+      - alert: ErrorBudgetFastBurn
+        expr: (sum(rate(ai_runs_failed_total[1h])) / sum(rate(ai_runs_total[1h]))) / 0.005 > 14.4
+        for: 5m
+        labels: { severity: page }
+        annotations: { summary: "AI employee error budget burning 14x too fast" }
+      - alert: LatencyP95High
+        expr: histogram_quantile(0.95, sum(rate(ai_run_seconds_bucket[15m])) by (le, agent)) > 120
+        for: 15m
+        labels: { severity: ticket }
+      - alert: DailyCostOverBudget
+        expr: sum(increase(ai_tokens_total[24h])) / 1000 * 0.0004 > 50
+        labels: { severity: ticket }
+        annotations: { summary: "Model spend above the daily budget" }
+      - alert: EvalRegression
+        expr: ai_eval_pass_rate < 0.85
+        labels: { severity: page }
+        annotations: { summary: "Eval pass rate fell below the release threshold" }
+      - alert: GuardrailBlocksSpike
+        expr: sum(increase(ai_guardrail_blocks_total[1h])) > 20
+        labels: { severity: ticket }
+        annotations: { summary: "Unusual number of blocked inputs: possible attack" }
